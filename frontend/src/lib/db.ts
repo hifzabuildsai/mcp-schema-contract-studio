@@ -13,7 +13,12 @@ export function sqlClient() {
   const url = connectionString();
   if (!url) return null;
   if (!globalSql.__studioSql) {
-    globalSql.__studioSql = postgres(url, { prepare: false, max: 1, ssl: "require" });
+    globalSql.__studioSql = postgres(url, {
+      prepare: false,
+      max: 1,
+      ssl: { rejectUnauthorized: false },
+      connect_timeout: 10,
+    });
   }
   return globalSql.__studioSql;
 }
