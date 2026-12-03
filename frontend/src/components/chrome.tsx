@@ -62,7 +62,10 @@ function AccountLink() {
   }, []);
 
   return (
-    <Link href={href} className="text-sm text-muted">
+    <Link
+      href={href}
+      className="text-sm text-muted underline-offset-4 hover:text-fg hover:underline"
+    >
       {label}
     </Link>
   );
