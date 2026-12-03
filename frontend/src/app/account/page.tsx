@@ -21,8 +21,9 @@ export default async function AccountPage() {
         order by created_at desc
         limit 12
       `;
-    } catch {
-      notice = "Could not read the ledger yet.";
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      notice = `Ledger error: ${msg.slice(0, 180)}`;
     }
   }
 
