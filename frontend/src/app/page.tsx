@@ -1,80 +1,42 @@
-"use client";
+import Link from "next/link";
+import { Header } from "@/components/header";
 
-import { useEffect, useState } from "react";
-import { studio, type Snapshot, type TestRun } from "@/lib/api";
-
-export default function Dashboard() {
-  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-  const [runs, setRuns] = useState<TestRun[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  async function load() {
-    try {
-      setError(null);
-      const [s, r] = await Promise.all([studio.snapshots(), studio.runs()]);
-      setSnapshots(s);
-      setRuns(r);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { load(); }, []);
-
+export default function Landing() {
   return (
-    <div className="p-8 max-w-6xl">
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-zinc-500 mt-1">Schema contracts and silent-failure verification</p>
-      </header>
-
-      {error && (
-        <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-          Backend unreachable: {error}. Connect API or use demo mode.
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+      <Header />
+      <section className="mx-auto max-w-4xl px-6 py-24 text-center">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted)] mb-6">
+          MCP Schema Contract Studio
         </div>
-      )}
+        <h1 className="text-5xl md:text-6xl font-semibold tracking-tight leading-[1.05]">
+          Catch silent failures<br />before they ship.
+        </h1>
+        <p className="mt-6 text-lg text-[var(--muted)] max-w-2xl mx-auto">
+          Schema contracts, independent read-back verification, and real PASS / FAIL / UNKNOWN verdicts for MCP tools.
+        </p>
+        <div className="mt-10 flex items-center justify-center gap-3">
+          <Link href="/app" className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-5 py-2.5 text-sm font-medium text-white dark:text-zinc-900">
+            Open Studio
+          </Link>
+          <Link href="/architecture" className="rounded-lg border border-[var(--border)] px-5 py-2.5 text-sm">
+            How it works
+          </Link>
+        </div>
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-8">
-        <Card label="Snapshots" value={loading ? "…" : snapshots.length} />
-        <Card label="Test runs" value={loading ? "…" : runs.length} />
-        <Card label="Last verdict" value={runs[0]?.verdict || "—"} accent={runs[0]?.verdict} />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Recent snapshots">
-          {snapshots.length === 0 ? <Empty>No snapshots yet</Empty> : null}
-        </Panel>
-        <Panel title="Recent runs">
-          {runs.length === 0 ? <Empty>No runs yet</Empty> : null}
-        </Panel>
-      </div>
+      <section className="mx-auto max-w-5xl px-6 pb-24 grid gap-6 md:grid-cols-3">
+        {[
+          { t: "Schema snapshots", d: "Capture and hash tool schemas. Detect drift automatically." },
+          { t: "Silent failures", d: "Success responses that never persist. Independent read-back." },
+          { t: "Real verdicts", d: "PASS, FAIL, or UNKNOWN. Never a false green." },
+        ].map((c) => (
+          <div key={c.t} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6">
+            <div className="font-medium">{c.t}</div>
+            <div className="mt-2 text-sm text-[var(--muted)]">{c.d}</div>
+          </div>
+        ))}
+      </section>
     </div>
   );
-}
-
-function Card({ label, value, accent }: { label: string; value: string | number; accent?: string }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-      <div className="text-xs text-zinc-500">{label}</div>
-      <div className={`mt-2 text-3xl font-semibold tracking-tight ${
-        accent === "PASS" ? "text-emerald-400" : accent === "FAIL" ? "text-red-400" : accent === "UNKNOWN" ? "text-amber-400" : ""
-      }`}>{value}</div>
-    </div>
-  );
-}
-
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5">
-      <h3 className="text-sm font-medium mb-4">{title}</h3>
-      {children}
-    </div>
-  );
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="py-10 text-center text-sm text-zinc-500">{children}</div>;
 }
