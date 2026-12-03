@@ -42,6 +42,32 @@ export function ThemeToggle() {
   );
 }
 
+function AccountLink() {
+  const [href, setHref] = useState<"/login" | "/account">("/login");
+  const [label, setLabel] = useState("Sign in");
+
+  useEffect(() => {
+    fetch("/api/session")
+      .then((response) => response.json())
+      .then((data: { user: { name?: string } | null }) => {
+        if (data.user) {
+          setHref("/account");
+          setLabel(data.user.name ? data.user.name.split(" ")[0] : "Account");
+        }
+      })
+      .catch(() => {
+        setHref("/login");
+        setLabel("Sign in");
+      });
+  }, []);
+
+  return (
+    <Link href={href} className="text-sm text-muted">
+      {label}
+    </Link>
+  );
+}
+
 export function SiteHeader({ active }: { active?: "home" | "system" | "inspector" }) {
   const item = (key: typeof active, to: "/" | "/architecture" | "/studio", label: string) => (
     <Link
@@ -65,6 +91,7 @@ export function SiteHeader({ active }: { active?: "home" | "system" | "inspector
         <nav className="flex items-center gap-4 sm:gap-6">
           {item("system", "/architecture", "System")}
           {item("inspector", "/studio", "Inspector")}
+          <AccountLink />
           <ThemeToggle />
         </nav>
       </div>

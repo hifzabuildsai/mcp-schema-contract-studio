@@ -16,6 +16,7 @@ export default function Studio() {
   const [snaps, setSnaps] = useState<Snap[]>([BASELINE]);
   const [runs, setRuns] = useState<RunRow[]>([]);
   const [ready, setReady] = useState(false);
+  const [account, setAccount] = useState(false);
 
   const scenario = SCENARIOS.find((item) => item.id === active) ?? SCENARIOS[2];
 
@@ -30,30 +31,74 @@ export default function Studio() {
       };
       return [row, ...prev.filter((item) => item.scenario !== scenario.id)].slice(0, 6);
     });
+    if (account) {
+      void fetch("/api/runs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ scenario: scenario.id, name: scenario.name, verdict: scenario.expected }),
+      });
+    }
     if (!scenario.snapshot) return;
+    const next = { ...scenario.snapshot, scenario: scenario.id };
     setSnaps((prev) => {
-      const next = { ...scenario.snapshot!, scenario: scenario.id };
       if (prev.some((snap) => snap.hash === next.hash && snap.label === next.label)) return prev;
       return [next, ...prev].slice(0, 6);
     });
-  }, [scenario]);
+    if (account) {
+      void fetch("/api/snapshots", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(next),
+      });
+    }
+  }, [scenario, account]);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("scs-runs");
-      if (raw) {
-        const parsed = JSON.parse(raw) as unknown;
-        if (Array.isArray(parsed)) setRuns(parsed as RunRow[]);
+    let cancel = false;
+    async function load() {
+      try {
+        const session = (await fetch("/api/session").then((response) => response.json())) as {
+          user: { id: string } | null;
+        };
+        if (cancel) return;
+        if (session.user) {
+          setAccount(true);
+          const [runBody, snapBody] = await Promise.all([
+            fetch("/api/runs").then((response) => response.json()),
+            fetch("/api/snapshots").then((response) => response.json()),
+          ]);
+          if (cancel) return;
+          if (Array.isArray(runBody.runs)) setRuns(runBody.runs as RunRow[]);
+          if (Array.isArray(snapBody.snapshots) && snapBody.snapshots.length > 0) {
+            setSnaps(snapBody.snapshots as Snap[]);
+          }
+          return;
+        }
+      } catch {
+        /* demo mode */
       }
-    } catch {
-      /* keep empty */
+      try {
+        const raw = localStorage.getItem("scs-runs");
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) setRuns(parsed as RunRow[]);
+        }
+      } catch {
+        /* keep empty */
+      }
+      if (!cancel) setReady(true);
     }
-    setReady(true);
+    void load().finally(() => {
+      if (!cancel) setReady(true);
+    });
+    return () => {
+      cancel = true;
+    };
   }, []);
 
   useEffect(() => {
-    if (ready) localStorage.setItem("scs-runs", JSON.stringify(runs));
-  }, [runs, ready]);
+    if (ready && !account) localStorage.setItem("scs-runs", JSON.stringify(runs));
+  }, [runs, ready, account]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -147,10 +192,14 @@ export default function Studio() {
         <section className="mt-4 panel">
           <div className="flex items-center justify-between px-4 py-3">
             <h2 className="text-sm font-medium">Run ledger</h2>
-            <span className="font-mono text-xs text-subtle">{runs.length === 0 ? "none yet" : `${runs.length} kept`}</span>
+            <span className="font-mono text-xs text-subtle">{runs.length === 0 ? "none yet" : account ? "account" : "this browser"}</span>
           </div>
           {runs.length === 0 ? (
-            <p className="border-t border-line px-4 py-6 text-sm text-muted">Finished contracts land here and stay on this browser.</p>
+            <p className="border-t border-line px-4 py-6 text-sm text-muted">
+              {account
+                ? "Finished contracts are stored on your account."
+                : "Finished contracts stay in this browser until you sign in."}
+            </p>
           ) : (
             <ul className="border-t border-line">
               {runs.map((run) => (
