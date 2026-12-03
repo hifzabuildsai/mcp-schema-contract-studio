@@ -1,24 +1,143 @@
 @import "tailwindcss";
 
-:root {
-  --bg: #fafafa;
-  --fg: #09090b;
-  --muted: #71717a;
-  --card: #ffffff;
-  --border: #e4e4e7;
-  --accent: #16a34a;
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Newsreader", Georgia, serif;
+
+  --color-bg: #f3f1ec;
+  --color-fg: #161513;
+  --color-muted: #6b675f;
+  --color-subtle: #8d887e;
+  --color-card: #faf9f6;
+  --color-elevated: #ffffff;
+  --color-line: #e3dfd6;
+  --color-accent: #161513;
+  --color-accent-fg: #faf9f6;
+  --color-pass: #145c38;
+  --color-pass-bg: #e5f2eb;
+  --color-fail: #9d2218;
+  --color-fail-bg: #f8e8e6;
+  --color-unk: #8a5a10;
+  --color-unk-bg: #f6edd9;
+  --color-host: #3d4a5c;
+  --color-tool: #3f4f3f;
+  --color-witness: #5c4630;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
 }
 
 .dark {
-  --bg: #050506;
-  --fg: #fafafa;
-  --muted: #a1a1aa;
-  --card: #111113;
-  --border: #27272a;
-  --accent: #22c55e;
+  --color-bg: #070708;
+  --color-fg: #f4f2ec;
+  --color-muted: #a39e94;
+  --color-subtle: #716c64;
+  --color-card: #101113;
+  --color-elevated: #17181c;
+  --color-line: color-mix(in oklab, #f4f2ec 12%, transparent);
+  --color-accent: #f4f2ec;
+  --color-accent-fg: #111110;
+  --color-pass: #8fd6b0;
+  --color-pass-bg: #12261c;
+  --color-fail: #f0a8a2;
+  --color-fail-bg: #2a1412;
+  --color-unk: #e4c27a;
+  --color-unk-bg: #2a2112;
+  --color-host: #c5d0de;
+  --color-tool: #c9d7c4;
+  --color-witness: #e4d0b4;
+  color-scheme: dark;
 }
 
-body {
-  background: var(--bg);
-  color: var(--fg);
+:root {
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-fg);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    line-height: 1.5;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-fg) 16%, transparent);
+  }
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.panel {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
+}
+
+.inset {
+  border-radius: calc(var(--radius-xl) - 1rem);
+}
+
+.frame-in {
+  animation: rise 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.json-key { color: var(--color-muted); }
+.json-str { color: var(--color-fg); }
+.json-num { color: var(--color-fg); }
+.json-true { color: var(--color-pass); }
+.json-false { color: var(--color-fail); }
+.json-null { color: var(--color-subtle); }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame-in {
+    animation: none;
+  }
 }
