@@ -3,28 +3,32 @@ import { auth, signOut } from "@/auth";
 import { SiteHeader } from "@/components/chrome";
 import { ensureSchema, sqlClient } from "@/lib/db";
 
+type Run = { scenario: string; name: string; verdict: string };
+
 export default async function AccountPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
-  let runs: { scenario: string; name: string; verdict: string }[] = [];
+  let runs: Run[] = [];
   let notice = "";
-  const sql = sqlClient();
-  if (!sql) {
-    notice = "Database is not configured on this deployment.";
-  } else {
-    try {
+
+  try {
+    const sql = sqlClient();
+    if (!sql) {
+      notice = "Database is not configured on this deployment.";
+    } else {
       await ensureSchema();
-      runs = await sql<{ scenario: string; name: string; verdict: string }[]>`
+      const rows = await sql<Run[]>`
         select scenario, name, verdict from studio_runs
         where user_id = ${session.user.id}
         order by created_at desc
         limit 12
       `;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      notice = `Ledger error: ${msg.slice(0, 180)}`;
+      runs = Array.isArray(rows) ? rows : [];
     }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    notice = `Ledger error: ${msg.slice(0, 200)}`;
   }
 
   return (
@@ -47,11 +51,11 @@ export default async function AccountPage() {
         </form>
         <section className="panel mt-10">
           <div className="px-4 py-3 text-sm font-medium">Saved runs</div>
-          {notice ? <p className="border-t border-line px-4 py-6 text-sm text-muted">{notice}</p> : null}
-          {!notice && runs.length === 0 ? (
+          {notice ? (
+            <p className="border-t border-line px-4 py-6 text-sm text-muted">{notice}</p>
+          ) : runs.length === 0 ? (
             <p className="border-t border-line px-4 py-6 text-sm text-muted">No saved runs yet. Finish a contract in the inspector.</p>
-          ) : null}
-          {runs.length > 0 ? (
+          ) : (
             <ul className="border-t border-line">
               {runs.map((run) => (
                 <li key={run.scenario} className="grid grid-cols-[2rem_1fr_auto] gap-3 border-t border-line px-4 py-3 first:border-t-0">
@@ -63,7 +67,7 @@ export default async function AccountPage() {
                 </li>
               ))}
             </ul>
-          ) : null}
+          )}
         </section>
       </main>
     </div>
